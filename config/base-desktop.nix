@@ -57,7 +57,6 @@
     #kernelParams = [ "quiet" "loglevel=3" ];
     tmp.cleanOnBoot = true;
     loader.systemd-boot.enable = true;
-    initrd.systemd.enable = true;
     initrd.availableKernelModules = [ "amdgpu" ];
     initrd.kernelModules = [ "amdgpu" ];
     loader.timeout = 2;
