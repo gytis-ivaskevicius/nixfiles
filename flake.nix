@@ -18,7 +18,7 @@
     # re-runs `npm run postinstall` to apply them.
     # Own nixpkgs, not `follows`: the release's npmDepsHash only matches the
     # nixpkgs it was built against.
-    paseo.url = "github:getpaseo/paseo/v0.15.0";
+    paseo.url = "github:getpaseo/paseo/v0.18.1";
 
     maki.url = "github:tontinton/maki";
     maki.inputs.nixpkgs.follows = "nixpkgs";
@@ -67,10 +67,11 @@
         (final: prev: {
           #inherit (channels.unstable) pure-prompt neovim-unwrapped linuxPackages_latest gcc11Stdenv layan-gtk-theme;
 
-          gtk-engine-murrine =
-            final.callPackage "${inputs.nixpkgsLayan.outPath}/pkgs/by-name/gt/gtk-engine-murrine/package.nix" { };
+          # The theme propagates gtk-engine-murrine, which drags in gtk2 (removed
+          # in nixpkgs 27.05). Nothing here runs GTK2 apps, so drop the engine.
           layan-gtk-theme =
-            final.callPackage "${inputs.nixpkgsLayan.outPath}/pkgs/by-name/la/layan-gtk-theme/package.nix" { };
+            (final.callPackage "${inputs.nixpkgsLayan.outPath}/pkgs/by-name/la/layan-gtk-theme/package.nix" { })
+            .overrideAttrs { propagatedUserEnvPkgs = [ ]; };
         })
         (final: prev:
           let
@@ -79,14 +80,14 @@
             # for this lockfile, and the desktop package inherits paseo's npmDeps,
             # so both are rebuilt from the one corrected hash.
             paseo = upstream.default.override {
-              npmDepsHash = "sha256-YLrbUckIiyV7esu2tmiKdLL0YHsvwqcA0Xe0gSeMCC0=";
+              npmDepsHash = "sha256-aal9eR571blWuL7CZt1LR+KfA4QPJ0ivVl/GSTWy93o=";
             };
           in
           {
             inherit paseo;
             paseo-desktop = (final.callPackage "${inputs.paseo}/nix/desktop-package.nix" {
               inherit paseo;
-              buildVersion = "0.15.0";
+              buildVersion = "0.18.1";
             }).overrideAttrs {
               preBuild = "npm run postinstall";
               # Nix owns the install; the updater must not try to replace it.
