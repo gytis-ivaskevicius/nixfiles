@@ -1,5 +1,15 @@
 { pkgs, ... }: {
 
+  # gh owns the credential helper for the GitHub HTTPS rewrite below, so both
+  # live here rather than in cli.nix.
+  programs.gh = {
+    enable = true;
+    # Credential helper is on by default; explicit for clarity. It wires up
+    # `programs.git` credentials for https://github.com and https://gist.github.com.
+    gitCredentialHelper.enable = true;
+    settings.git_protocol = "https";
+  };
+
   programs.git = {
     enable = true;
     #delta.enable = true;

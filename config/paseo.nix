@@ -28,7 +28,8 @@ in
     group = "users";
     settings.features.webUi.enabled = true;
 
-    environment.PI_COMMAND = "${pkgs.pi-bolt}/bin/pi-bolt";
+    # The bun-installed pi, which also owns its own updates (`pi update --self`).
+    environment.PI_COMMAND = "${bunBin}/pi";
 
     # pi and its voice recorder run under this daemon, not a shell, so they get
     # none of the user's shell env. @handy-computer/recorder links libasound.so.2
