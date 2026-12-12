@@ -30,7 +30,7 @@ let
   };
 in
 {
-  home.stateVersion = "26.05";
+  home.stateVersion = "27.05";
   home.keyboard.options = [ "terminate:ctrl_alt_bksp" "caps:escape" "altwin:swap_alt_win" ];
 
 
@@ -44,9 +44,14 @@ in
     BUN_INSTALL = "${config.home.homeDirectory}/.cache/.bun";
   };
 
-  # bun's global bin (pi, sg) lives here; without this it is only on the PATH of
-  # an interactive zsh (~/.zshrc), so bash, scripts and login sessions miss it.
-  home.sessionPath = [ "${config.home.homeDirectory}/.cache/.bun/bin" ];
+  # bun's global bin (sg, agent-browser) lives here; without this it is only on
+  # the PATH of an interactive zsh (~/.zshrc), so bash, scripts and login
+  # sessions miss it. The profile comes first so this flake's `pi` wrapper (bun,
+  # not node) shadows bun's own node-shebang `pi` symlink.
+  home.sessionPath = [
+    "/etc/profiles/per-user/${config.home.username}/bin"
+    "${config.home.homeDirectory}/.cache/.bun/bin"
+  ];
 
   xdg.mimeApps.enable = true;
   xdg.mimeApps.associations.added = associations;
@@ -79,6 +84,7 @@ in
   };
 
   home.packages = with pkgs; [
+    pi
     wl-clipboard
   ];
 

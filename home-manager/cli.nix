@@ -181,14 +181,15 @@
       export GPG_TTY="$(tty)"
       export PATH=$PATH:/home/gytis/.local/share/npm/bin
 
-      # `pi`/`sg` live in bun's global bin. home.sessionPath covers this, but its
-      # hm-session-vars.sh is one-shot-guarded by __HM_SESS_VARS_SOURCED, and a
-      # desktop session started before a session-vars change leaks that var into
-      # every new shell, silently skipping the whole file (PATH included). Add it
-      # here too so interactive shells always see bun's bin, guard or not.
+      # bun's global bin keeps `sg`/`agent-browser`. home.sessionPath covers it,
+      # but its hm-session-vars.sh is one-shot-guarded by __HM_SESS_VARS_SOURCED,
+      # and a desktop session started before a session-vars change leaks that var
+      # into every new shell, silently skipping the whole file (PATH included).
+      # Ensure the pair here too, profile first, so `pi` resolves to the bun
+      # wrapper rather than bun's own node-shebang symlink.
       case ":$PATH:" in
-        *":$HOME/.cache/.bun/bin:"*) ;;
-        *) export PATH="$HOME/.cache/.bun/bin:$PATH" ;;
+        *"/etc/profiles/per-user/$USER/bin:$HOME/.cache/.bun/bin:"*) ;;
+        *) export PATH="/etc/profiles/per-user/$USER/bin:$HOME/.cache/.bun/bin:$PATH" ;;
       esac
 
       # Remaining setOptions that don't have dedicated options

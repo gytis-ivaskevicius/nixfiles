@@ -7,7 +7,7 @@
   console.keyMap = "us";
   i18n.defaultLocale = "en_US.UTF-8";
   nix.settings.auto-optimise-store = false;
-  system.stateVersion = "26.05";
+  system.stateVersion = "27.05";
   time.timeZone = "Europe/Vilnius";
 
   #gytix.cachix.enable = true;
@@ -42,6 +42,8 @@
 
 
   boot = {
+    # Pinned so a nixpkgs bump does not move the kernel under the running system.
+    kernelPackages = pkgs.linuxPackages_6_18;
     # Imporved networking
     kernelModules = [ "tcp_bbr" "amdgpu" ];
     kernel.sysctl."net.ipv4.tcp_congestion_control" = "bbr";

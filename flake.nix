@@ -18,7 +18,7 @@
     # re-runs `npm run postinstall` to apply them.
     # Own nixpkgs, not `follows`: the release's npmDepsHash only matches the
     # nixpkgs it was built against.
-    paseo.url = "github:getpaseo/paseo/v0.18.1";
+    paseo.url = "github:getpaseo/paseo/v0.21.1";
 
     utils.url = "github:gytis-ivaskevicius/flake-utils-plus";
     #utils.url = "/home/gytis/Projects/flake-utils-plus";
@@ -68,21 +68,12 @@
             (final.callPackage "${inputs.nixpkgsLayan.outPath}/pkgs/by-name/la/layan-gtk-theme/package.nix" { })
             .overrideAttrs { propagatedUserEnvPkgs = [ ]; };
         })
-        (final: prev:
-          let
-            upstream = inputs.paseo.packages.${final.stdenv.hostPlatform.system};
-            # Upstream's nix/npm-deps.hash doesn't match what fetchNpmDeps produces
-            # for this lockfile, and the desktop package inherits paseo's npmDeps,
-            # so both are rebuilt from the one corrected hash.
-            paseo = upstream.default.override {
-              npmDepsHash = "sha256-aal9eR571blWuL7CZt1LR+KfA4QPJ0ivVl/GSTWy93o=";
-            };
-          in
+        (final: _prev:
           {
-            inherit paseo;
+            paseo = inputs.paseo.packages.${final.stdenv.hostPlatform.system}.default;
             paseo-desktop = (final.callPackage "${inputs.paseo}/nix/desktop-package.nix" {
-              inherit paseo;
-              buildVersion = "0.18.1";
+              inherit (final) paseo;
+              buildVersion = "0.21.1";
             }).overrideAttrs {
               preBuild = "npm run postinstall";
               # Nix owns the install; the updater must not try to replace it.
