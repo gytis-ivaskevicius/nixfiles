@@ -5,11 +5,20 @@
     #nixpkgs.url = "/home/gytis/nixpkgs/";
     #unstable.url = "/home/gytis/nixpkgs";
 
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    unstable.url = "github:NixOS/nixpkgs";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgsLayan.url = "github:NixOS/nixpkgs/7fb43cc4bec0d7635316114b07aebb0d0f610d03";
 
 
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+
+    # Pinned to a release tag on purpose: the Nix build runs npm with
+    # --ignore-scripts, so patch-package's patches get skipped and the web UI
+    # crashes with React error #130 (getpaseo/paseo#7673). The overlay below
+    # re-runs `npm run postinstall` to apply them.
+    # Own nixpkgs, not `follows`: the release's npmDepsHash only matches the
+    # nixpkgs it was built against.
+    paseo.url = "github:getpaseo/paseo/v0.18.1";
 
     utils.url = "github:gytis-ivaskevicius/flake-utils-plus";
     #utils.url = "/home/gytis/Projects/flake-utils-plus";
@@ -20,7 +29,7 @@
     nix2vim.inputs.flake-utils.follows = "utils";
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -33,9 +42,8 @@
     , home-manager
     , nixos-hardware
     , ...
-    }: let
-      pkgs = self.pkgs.x86_64-linux.nixpkgs;
-      inherit (utils.lib) mkApp;
+    }:
+    let
       suites = import ./suites.nix { inherit utils; };
     in
     with suites.nixosModules;
@@ -52,8 +60,40 @@
 
       channels.nixpkgs.overlaysBuilder = channels: [
         (final: prev: {
-          inherit (channels.unstable) claude-code code cursor bun opencode spec-kit vscode nixfmt;
           #inherit (channels.unstable) pure-prompt neovim-unwrapped linuxPackages_latest gcc11Stdenv layan-gtk-theme;
+
+          # The theme propagates gtk-engine-murrine, which drags in gtk2 (removed
+          # in nixpkgs 27.05). Nothing here runs GTK2 apps, so drop the engine.
+          layan-gtk-theme =
+            (final.callPackage "${inputs.nixpkgsLayan.outPath}/pkgs/by-name/la/layan-gtk-theme/package.nix" { })
+            .overrideAttrs { propagatedUserEnvPkgs = [ ]; };
+        })
+        (final: prev:
+          let
+            upstream = inputs.paseo.packages.${final.stdenv.hostPlatform.system};
+            # Upstream's nix/npm-deps.hash doesn't match what fetchNpmDeps produces
+            # for this lockfile, and the desktop package inherits paseo's npmDeps,
+            # so both are rebuilt from the one corrected hash.
+            paseo = upstream.default.override {
+              npmDepsHash = "sha256-aal9eR571blWuL7CZt1LR+KfA4QPJ0ivVl/GSTWy93o=";
+            };
+          in
+          {
+            inherit paseo;
+            paseo-desktop = (final.callPackage "${inputs.paseo}/nix/desktop-package.nix" {
+              inherit paseo;
+              buildVersion = "0.18.1";
+            }).overrideAttrs {
+              preBuild = "npm run postinstall";
+              # Nix owns the install; the updater must not try to replace it.
+              postPatch = ''
+                substituteInPlace packages/desktop/src/features/auto-updater.ts \
+                  --replace-fail 'isPackaged: () => app.isPackaged,' 'isPackaged: () => false,'
+              '';
+            };
+          })
+        (final: _prev: {
+          pi-bolt = final.callPackage ./pkgs/pi-bolt.nix { };
         })
       ];
 
@@ -61,8 +101,10 @@
       hosts.Monday.modules = suites.desktopModules ++ [
         aarch64Dev
         dev
-        #inputs.nixos-cosmic.nixosModules.default
         ./hosts/Monday.host.nix
+        ./config/syncthing.nix
+        ./config/paseo.nix
+        inputs.paseo.nixosModules.paseo
         nixos-hardware.nixosModules.common-pc
         nixos-hardware.nixosModules.common-pc-ssd
         nixos-hardware.nixosModules.common-hidpi
@@ -73,27 +115,9 @@
 
       ];
 
-      hosts."gytis-ivaskevicius".modules = suites.desktopModules ++ [
-        dev
-        ./hosts/gytis-ivaskevicius.host.nix
-      ];
-
-      hosts.Morty.modules = suites.desktopModules ++ [
-        ./hosts/Morty.host.nix
-      ];
-
-      hosts.NixyServer.modules = [
-        containers
-        ./hosts/NixyServer.host.nix
-      ];
-
       sharedOverlays = [
         self.overlay
         nix2vim.overlay
-        (final: prev: {
-          #nix2vimDemo = prev.g-neovim;
-          firefox = prev.g-firefox;
-        })
       ];
 
       hostDefaults.modules = [
@@ -109,17 +133,6 @@
       #############################
 
       outputsBuilder = channels: with channels.nixpkgs;{
-
-        packages = {
-          repl = pkgs.callPackage utils.blueprints.fup-repl { };
-          inherit
-            nix2vimDemo
-            g-firefox
-            g-lf
-            shell-config
-            ;
-        };
-
         devShell = mkShell {
           buildInputs = [ git transcrypt ];
         };

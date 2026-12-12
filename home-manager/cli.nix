@@ -17,6 +17,10 @@
     LC_ALL = "en_US.UTF-8";
     TERM = "xterm-256color";
     NIXPKGS_ALLOW_UNFREE = 1;
+
+    # Foreign prebuilds (pi-voice, @handy-computer/recorder) link libasound.so.2
+    # and libpulse.so.0 by bare soname, and NixOS has no /etc/ld.so.cache.
+    LD_LIBRARY_PATH = "${pkgs.libpulseaudio}/lib:${pkgs.alsa-lib}/lib";
   };
 
 
@@ -34,8 +38,16 @@
     ];
   };
 
+  programs.gh = {
+    enable = true;
+    # Credential helper is on by default; explicit for clarity. It wires up
+    # `programs.git` credentials for https://github.com and https://gist.github.com.
+    gitCredentialHelper.enable = true;
+    settings.git_protocol = "https";
+  };
+
   home.packages = with pkgs; [
-    claude-code
+    comma
     curl
     entr
     eza
@@ -46,26 +58,20 @@
     gcc
     git
     git-lfs
-    github-cli
     htop
     inetutils
-    iotop
     jq
     lm_sensors
-    lshw
     lsof
     nettools
+    nix-index
     nix-top
     nix-tree
     nix2vimDemo
-    nixfmt-rfc-style
+    nixfmt
     nixpkgs-fmt
-    p7zip
-    parted
-    pciutils
     psmisc
     pure-prompt
-    ranger
     ripgrep
     statix
     unzip
@@ -73,19 +79,13 @@
     which
     zip
 
-    # from cli-extras.nix
     binutils
-    comma
     dmidecode
     dnsutils
     ffmpeg
     fastfetch
-    nix-index
-    nmap
     openssl
     python3
-    rclone
-    tmate
     usbutils
     yt-dlp
     zellij
@@ -104,8 +104,7 @@
     diff = "batdiff";
     nixos-rebuild = "sudo nixos-rebuild";
     auto-nix-rebuild = "ls /etc/nixos/**/*.nix | entr sudo bash -c 'nixos-rebuild switch && printf \"DONE!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n\n\"'";
-    personal = "sudo $EDITOR /etc/nixos/personal.nix";
-    opt = "manix '' | grep '^# ' | sed 's/^# \(.*\) (.*/\1/;s/ (.*//;s/^# //' | fzf --ansi --preview=\"manix '{}' | sed 's/type: /> type: /g' | bat -l Markdown --color=always --plain\"";
+    personal = "sudo $EDITOR /etc/nixos/config/personal.nix";
 
     burn = "pkill -9";
     external-ip = "dig +short myip.opendns.com @resolver1.opendns.com";
@@ -122,8 +121,8 @@
     rm = "rm -Iv --preserve-root";
     wget = "wget -c";
 
-    c = "xclip -selection clipboard";
-    cm = "xclip"; # Copy to middle click clipboard
+    c = "wl-copy";
+    cm = "wl-copy --primary"; # Copy to middle click clipboard
     l = "ls -lF --time-style=long-iso";
     la = "l -a";
     ls = "eza --color=auto --group-directories-first -s name";
@@ -136,24 +135,6 @@
     "....." = "cd ../../../../";
     "......" = "cd ../../../../../";
   };
-
-  programs.fish = {
-    enable = true;
-    plugins = with pkgs.fishPlugins; map (it: { inherit (it) src; name = it.pname; }) [
-      pure
-      z
-      forgit
-      nvm
-      fzf
-      forgit
-      fish-you-should-use
-      autopair
-    ];
-    interactiveShellInit = ''
-      ${pkgs.any-nix-shell}/bin/any-nix-shell fish --info-right | source
-    '';
-  };
-
 
   programs.zsh = {
     enable = true;
@@ -174,7 +155,7 @@
       share = true;
       append = true;
     };
-    dotDir = ".config/zsh";
+    dotDir = "${config.xdg.configHome}/zsh";
 
     autosuggestion = {
       enable = true;
@@ -192,15 +173,14 @@
     };
 
     initContent = ''
+      # oh-my-zsh switches to vi keymap because EDITOR=nvim matches its "*vi*" check,
+      # which leaves ^W (Ctrl+Backspace) unbound in viins and self-inserting instead of deleting a word.
+      bindkey -M viins '^W' backward-kill-word
+
       source ${pkgs.pure-prompt}/share/zsh/site-functions/async
       source ${pkgs.pure-prompt}/share/zsh/site-functions/prompt_pure_setup
       # From shellInit
       source ${pkgs.zsh-forgit}/share/zsh/zsh-forgit/forgit.plugin.zsh
-      chat() {
-        echo
-        ${lib.getExe pkgs.chatgpt-cli} "$@" | ${lib.getExe pkgs.bat} --language=md --decorations=never --paging=never
-      }
-
       # From promptInit
       ${builtins.readFile (pkgs.shell-config.override {
         dockerAliasEnabled = true;
@@ -208,6 +188,16 @@
       source ~/.zshrc
       export GPG_TTY="$(tty)"
       export PATH=$PATH:/home/gytis/.local/share/npm/bin
+
+      # `pi`/`sg` live in bun's global bin. home.sessionPath covers this, but its
+      # hm-session-vars.sh is one-shot-guarded by __HM_SESS_VARS_SOURCED, and a
+      # desktop session started before a session-vars change leaks that var into
+      # every new shell, silently skipping the whole file (PATH included). Add it
+      # here too so interactive shells always see bun's bin, guard or not.
+      case ":$PATH:" in
+        *":$HOME/.cache/.bun/bin:"*) ;;
+        *) export PATH="$HOME/.cache/.bun/bin:$PATH" ;;
+      esac
 
       # Remaining setOptions that don't have dedicated options
       setopt BANG_HIST

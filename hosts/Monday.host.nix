@@ -1,4 +1,4 @@
-{ config, builtins, lib, pkgs, modulesPath, ... }:
+{ config, lib, pkgs, ... }:
 
 {
 
@@ -36,13 +36,9 @@
   hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
   hardware.enableRedistributableFirmware = lib.mkDefault true;
 
-  programs.ssh.startAgent = true;
-  programs.dconf.enable = true;
-
-  hardware.bluetooth.enable = true;
   environment.variables = {
     VK_ICD_FILENAMES = "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json:/run/opengl-driver-32/share/vulkan/icd.d/radeon_icd.i686.json";
-    BROWSER = "chromium";
+    BROWSER = "brave";
     TERMINAL = "alacritty";
     EDITOR = "nvim";
     VISUAL = "nvim";
@@ -51,34 +47,29 @@
   nix.settings.max-jobs = 128;
   nix.settings.cores = 32;
 
+  # Remote builder: lets wednesday-builder connect and submit builds.
+  users.users.gytis.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGoBzxnwzwRl3Des6RcQqR8+iKHGqBIgZuEqN1qFLxtj wednesday-builder"
+  ];
+  nix.settings.trusted-users = [ "root" "gytis" ];
+
   environment.systemPackages = with pkgs; [
-    vscode
-    playerctl
-    alsa-utils
-    brightnessctl
-    remmina
-    brave
-    discord
-    firefox
-    eog
-    pavucontrol
-    vlc
-    xdg-utils # Multiple packages depend on xdg-open at runtime. This includes Discord and JetBrains
-    pulseaudio
-    chromium
     #exodus
-    discord-for-poor-people
-    element-for-poor-people
-    obs-studio
-    prismlauncher
-    helix
-    uv
-    rustup
-    deno
-    opencode
+    brave
+    brightnessctl
     bun
-    spec-kit
+    cargo-llvm-cov
+    cargo-mutants
+    eog
     gnumake
+    just
+    paseo-desktop
+    pavucontrol
+    prismlauncher
+    rustup
+    uv
+    vscode
+    xdg-utils # Multiple packages depend on xdg-open at runtime. This includes Discord and JetBrains
   ];
 
   services.tailscale = {
@@ -86,7 +77,6 @@
     useRoutingFeatures = "both";
   };
   networking.firewall.checkReversePath = "loose";
-  programs.steam.enable = true;
 
   environment.shellAliases = {
     vv = "${pkgs.neovim-unwrapped}/bin/nvim";
@@ -101,26 +91,6 @@
     # https://chromeenterprise.google/policies
     enable = true;
     homepageLocation = "https://github.com/notifications";
-
-    extensions = [
-      "chklaanhfefbnpoihckbnefhakgolnmc" # JSONView
-      "cjpalhdlnbpafiamejdnhcphjbkeiagm" # uBlock Origin
-      "ckkdlimhmcjmikdlpkmbgfkaikojcbjk" # Markdown Viewer
-      "dbepggeogbaibhgnhhndojpepiihcmeb" # Vimium.
-      #"eimadpbcbfnmbkopoojfekhnkhdbieeh" # Dark Reader
-      "fihnjjcciajhdojfnbdddfaoknhalnja" # I don't care about cookies
-      #"gcbommkclmclpchllfjekcdonpmejbdp" # Https everywhere
-      "gneobebnilffgkejpfhlgkmpkipgbcno" # Death To _blank
-      "hokcepcfcicnhalinladgknhaljndhpc" # Witchcraft
-      #"iipjdmnoigaobkamfhnojmglcdbnfaaf" # Clutter Free - Prevent duplicate tabs
-      "jfnifeihccihocjbfcfhicmmgpjicaec" # https://chrome.google.com/webstore/detail/gsconnect/jfnifeihccihocjbfcfhicmmgpjicaec
-      "kbfnbcaeplbcioakkpcpgfkobkghlhen" # Grammarly
-      "kljmejbpilkadikecejccebmccagifhl" # Image search options
-      "lckanjgmijmafbedllaakclkaicjfmnk" # ClearURLs
-      "lifgeihcfpkmmlfjbailfpfhbahhibba" # Smart TOC
-      "mgijmajocgfcbeboacabfgobmjgjcoja" # Google Dictionary (by Google)
-      "opokoaglpekkimldnlggpoagmjegichg" # ViolentMonkey
-    ];
 
     extraOpts = {
       CloudPrintSubmitEnabled = false;

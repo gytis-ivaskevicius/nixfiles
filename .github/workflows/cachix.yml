@@ -22,4 +22,4 @@ jobs:
       with:
         name: gytix
         authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
-    - run: nix build .#nixosConfigurations.GytisOS.config.system.build.toplevel -L
+    - run: nix build .#nixosConfigurations.Monday.config.system.build.toplevel -L

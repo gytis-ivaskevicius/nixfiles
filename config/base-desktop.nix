@@ -1,4 +1,4 @@
-{ config, pkgs, lib, ... }: {
+{ config, pkgs, ... }: {
   imports = [
     ./steam.nix
   ];
@@ -18,18 +18,12 @@
     "L+    /opt/rocm   -    -    -     -    ${pkgs.rocmPackages.clr}"
   ];
 
-  # Limits start limit burst to 1sec instead of 5 since it was causing issues with rapid logout/login and units restart
-  systemd.user.extraConfig = ''
-    DefaultStartLimitBurst=1
-  '';
-
   networking = {
     #firewall.enable = false;
     #firewall.allowedTCPPorts = [ 8080 9090 ];
     firewall.allowPing = false;
     hostId = builtins.substring 0 8
       (builtins.hashString "md5" config.networking.hostName);
-    nameservers = [ "192.168.30.11" "192.168.30.12" ];
     useDHCP = false;
     networkmanager.enable = true;
   };
@@ -37,10 +31,8 @@
 
   services.resolved = {
     enable = true;
-    settings.Resolve.DNS = "1.1.1.1 1.0.0.1";
+    settings.Resolve.DNS = "1.1.1.1 1.0.0.1"; # Cloudflare
   };
-
-  programs.ssh.startAgent = true;
 
   nix.gc = {
     automatic = true;
@@ -60,10 +52,10 @@
       "fs.inotify.max_user_watches" = 524288;
     };
     #zfs.enableUnstable = true;
+    zfs.forceImportRoot = false;
     #kernelParams = [ "quiet" "loglevel=3" ];
     tmp.cleanOnBoot = true;
     loader.systemd-boot.enable = true;
-    initrd.systemd.enable = true;
     initrd.availableKernelModules = [ "amdgpu" ];
     initrd.kernelModules = [ "amdgpu" ];
     loader.timeout = 2;
@@ -71,6 +63,7 @@
   };
 
   services = {
+    lact.enable = true;
     fwupd.enable = true;
     dbus.packages = with pkgs; [ dconf ];
     zfs.autoSnapshot.enable = true;
@@ -78,24 +71,17 @@
     openssh.enable = true;
     openssh.settings.PasswordAuthentication = false;
     printing.enable = true;
-    tlp.enable = true;
   };
-  services.xserver.enable = true;
-  services.xserver.videoDrivers = [ "amdgpu" ];
-  services.xserver.deviceSection = ''
-    Option "VariableRefresh" "true"
-  '';
 
   zramSwap.enable = true;
 
   fonts = {
     enableDefaultPackages = true;
-    packages = builtins.filter lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
-    #packages = [pkgs.nerdfonts];
+    # Nothing requests a Nerd Font: alacritty sets no font, COSMIC Terminal and
+    # zellij use "monospace" (DejaVu Sans Mono), and the ~/.config/zed that
+    # wanted RobotoMono Nerd Font belongs to an editor that is not installed.
   };
 
-  services.upower.enable = true;
-  security.rtkit.enable = true;
   services.pipewire = {
     enable = true;
     wireplumber.enable = true;
@@ -104,42 +90,29 @@
     pulse.enable = true;
   };
 
-  programs.sway = {
-    enable = true;
-    wrapperFeatures.gtk = true;
-  };
-  # kanshi systemd service
-  systemd.user.services.kanshi = {
-    description = "kanshi daemon";
-    environment = {
-      WAYLAND_DISPLAY = "wayland-1";
-      DISPLAY = ":0";
-    };
-    serviceConfig = {
-      Type = "simple";
-      ExecStart = ''${pkgs.kanshi}/bin/kanshi -c kanshi_config_file'';
-    };
-  };
+  services.desktopManager.cosmic.enable = true;
+  services.displayManager.cosmic-greeter.enable = true;
 
-  services.greetd = {
-    enable = true;
-    settings = {
-      default_session = {
-        command = "${pkgs.greetd.tuigreet}/bin/tuigreet --time --cmd sway";
-        user = "greeter";
-      };
-    };
-  };
+  # cosmic.nix installs cosmic-reader and orca (screen reader) by default.
+  # Between them they pull tesseract language data (1 GiB), mbrola voices
+  # (645 MiB), espeak-ng and speech-dispatcher - none of it used here: there is
+  # no ~/.config/cosmic/com.system76.CosmicReader, no orca config, and nothing
+  # requests speech output. orca also forces services.speechd.enable = true.
+  # The rest never wrote a config dir either, and cosmic-term is not the
+  # terminal in use (alacritty is), nor cosmic-edit (neovim). cosmic-player is
+  # kept: it replaces vlc as the audio/video handler.
+  environment.cosmic.excludePackages =
+    with pkgs;
+    [
+      cosmic-reader
+      cosmic-term
+      cosmic-edit
+      cosmic-monitor
+      cosmic-viewer
+      orca
+    ];
 
-  xdg.portal = {
-    enable = true;
-    #extraPortals = [ pkgs.xdg-desktop-portal-wlr ];
-    #config = {
-    #  common = {
-    #    default = "wlr";
-    #  };
-    #};
-  };
+  services.speechd.enable = false;
 
   programs.gnupg.agent.enable = true;
 
@@ -151,6 +124,7 @@
     enableAllFirmware = true;
     amdgpu = {
       initrd.enable = true;
+      overdrive.enable = true; # PP_OVERDRIVE bits for lact OC
     };
     graphics = {
       enable =  true;
@@ -158,7 +132,7 @@
       extraPackages = with pkgs; [
       ];
       extraPackages32 = with pkgs.pkgsi686Linux; [
-        mesa.drivers
+        mesa
       ];
     };
     cpu.amd.updateMicrocode = true;

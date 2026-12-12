@@ -1,20 +1,16 @@
 { lib
-, system
+, stdenv
 , writeShellScript
-, runCommandNoCC
-, fd
+, runCommand
 , gh
-, pure-prompt
 , sshuttle
 , dockerAliasEnabled ? true
 , nixArgsEnabled ? true
 , nixCdEnabled ? true
 , prettyManPagesEnabled ? true
-, promptEnabled ? true
 , sshuttleEnabled ? true
 , zshPasteImprovementsEnabled ? true
 , exePathEnabled ? true
-, superSecretScriptsEnabled ? false
 , enableMemeScript ? true
 }:
 
@@ -50,7 +46,7 @@ let
   '';
   nix-cd = ''
     function nix-cd() {
-      cd $(nix eval --expr "(builtins.getFlake "flake:self").outputs.pkgs.${system}.nixpkgs.$1.outPath" --impure --raw)
+      cd $(nix eval --expr "(builtins.getFlake "flake:self").outputs.pkgs.${stdenv.hostPlatform.system}.nixpkgs.$1.outPath" --impure --raw)
     }
   '';
   exe-path = ''
@@ -105,16 +101,7 @@ let
 
     bindkey -r ^V
   '';
-  superSecretScripts = ''
-    # For the record, as of writing this I am a proud, legal intelij user.
-    # Its just that this might come in handy in the fugure ;)
-    intellijResetEvaluationPeriod() {
-      rm -rf ~/.config/JetBrains/IntelliJIdea*/eval
-      sed -i -E 's/<property name=\"evl.*\".*\/>//' ~/.config/JetBrains/IntelliJIdea*/options/other.xml
-      rm -rf ~/.java/.userPrefs/jetbrains/idea
-    }
-  '';
-  integrationGithub = runCommandNoCC "integrationGithub" { } ''
+  integrationGithub = runCommand "integrationGithub" { } ''
     ${lib.getExe gh} completion -s zsh > $out
   '';
 in
@@ -133,6 +120,5 @@ writeShellScript "shellconfig.sh" ''
   ${optionalString nixCdEnabled nix-cd}
   ${optionalString zshPasteImprovementsEnabled zshPasteImprovements}
   ${optionalString exePathEnabled exe-path}
-  ${optionalString superSecretScriptsEnabled superSecretScripts}
   ${optionalString enableMemeScript meme}
 ''

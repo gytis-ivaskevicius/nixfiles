@@ -21,7 +21,6 @@ in
         ERRFILE = "${XDG_CACHE_HOME}/.xsession-errors";
         GOPATH = "${XDG_DATA_HOME}/go";
         GRADLE_USER_HOME = "${XDG_DATA_HOME}/gradle";
-        GTK2_RC_FILES = "${XDG_CONFIG_HOME}/gtk-2.0/gtkrc-2.0";
         HISTFILE = "${XDG_CACHE_HOME}/history";
         INPUTRC = "${XDG_CONFIG_HOME}/inputrc";
         LESSHISTFILE = "-";
