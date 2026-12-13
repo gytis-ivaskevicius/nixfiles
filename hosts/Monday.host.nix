@@ -1,40 +1,30 @@
 { config, lib, pkgs, ... }:
 
+let
+  # 990 PRO btrfs. Laid out by hosts/wednesday of the old /models/nixos flake.
+  # @models stays where it is; nothing here ever reformats the filesystem.
+  disk = "/dev/disk/by-uuid/c563a6bc-f1e4-4ff5-a3d4-55ab3997341a";
+  subvol = name: {
+    device = disk;
+    fsType = "btrfs";
+    options = [ "subvol=${name}" "noatime" "compress=zstd" ];
+  };
+in
 {
 
-  boot.initrd.availableKernelModules = [ "nvme" "xhci_pci" "ahci" "usbhid" "usb_storage" "sd_mod" ];
+  boot.initrd.availableKernelModules = [ "nvme" "xhci_pci" "ahci" "usbhid" "usb_storage" "sd_mod" "btrfs" ];
   boot.initrd.kernelModules = [ ];
   boot.kernelModules = [ "kvm-amd" ];
   boot.extraModulePackages = [ ];
 
-  fileSystems."/" =
-    {
-      device = "tank/locker/os";
-      fsType = "zfs";
-    };
-
-  fileSystems."/home" =
-    {
-      device = "tank/locker/home";
-      fsType = "zfs";
-    };
-
-  fileSystems."/nix" =
-    {
-      device = "tank/locker/nix";
-      fsType = "zfs";
-    };
-
-  fileSystems."/models" =
-    {
-      device = "/dev/disk/by-uuid/c563a6bc-f1e4-4ff5-a3d4-55ab3997341a";
-      fsType = "btrfs";
-      options = [ "compress=zstd" "noatime" "subvol=@models" ];
-    };
+  fileSystems."/" = subvol "@";
+  fileSystems."/home" = subvol "@home";
+  fileSystems."/nix" = subvol "@nix";
+  fileSystems."/models" = subvol "@models";
 
   fileSystems."/boot" =
     {
-      device = "/dev/disk/by-uuid/D90A-71C8";
+      device = "/dev/disk/by-uuid/2FA5-4E43";
       fsType = "vfat";
     };
 

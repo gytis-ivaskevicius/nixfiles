@@ -58,10 +58,7 @@
       "fs.inotify.max_user_watches" = 524288;
     };
     #zfs.enableUnstable = true;
-    zfs.forceImportRoot = false;
     #kernelParams = [ "quiet" "loglevel=3" ];
-    # iommu=pt broke GSP on the 3080 (Xid 119 at init, PF FLR, card wedged).
-    kernelParams = [ "pcie_aspm=off" "nvme_core.default_ps_max_latency_us=0" ];
     tmp.cleanOnBoot = true;
     loader.systemd-boot.enable = true;
     loader.timeout = 2;
@@ -72,8 +69,6 @@
     lact.enable = true;
     fwupd.enable = true;
     dbus.packages = with pkgs; [ dconf ];
-    zfs.autoSnapshot.enable = true;
-    zfs.autoScrub.enable = true;
     openssh.enable = true;
     openssh.settings.PasswordAuthentication = false;
     printing.enable = true;
