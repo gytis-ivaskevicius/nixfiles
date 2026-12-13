@@ -60,9 +60,8 @@
     #zfs.enableUnstable = true;
     zfs.forceImportRoot = false;
     #kernelParams = [ "quiet" "loglevel=3" ];
-    # Identity-mapped IOMMU: without it the x1-slot GPU faults at driver init
-    # and comes up as "GPU failed probe-time init, open returning -EIO".
-    kernelParams = [ "iommu=pt" "pcie_aspm=off" "nvme_core.default_ps_max_latency_us=0" ];
+    # iommu=pt broke GSP on the 3080 (Xid 119 at init, PF FLR, card wedged).
+    kernelParams = [ "pcie_aspm=off" "nvme_core.default_ps_max_latency_us=0" ];
     tmp.cleanOnBoot = true;
     loader.systemd-boot.enable = true;
     loader.timeout = 2;
