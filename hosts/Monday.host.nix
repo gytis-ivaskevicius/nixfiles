@@ -2,9 +2,6 @@
 
 {
 
-  # Four GPUs need BIOS Above 4G Decoding on and Re-Size BAR off (see
-  # /models/nixos/docs/gpu-results.md); ReBAR on stalls POST at PCI enumeration.
-
   boot.initrd.availableKernelModules = [ "nvme" "xhci_pci" "ahci" "usbhid" "usb_storage" "sd_mod" ];
   boot.initrd.kernelModules = [ ];
   boot.kernelModules = [ "kvm-amd" ];
