@@ -33,7 +33,7 @@ in
     containers = {
       windows = {
         hostname = "winvm";
-        autoStart = true;
+        autoStart = false;
         image = "dockurr/windows";
         volumes = [
           "/mnt/windows:/shared"

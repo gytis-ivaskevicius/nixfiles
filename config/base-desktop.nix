@@ -15,7 +15,6 @@
 
   systemd.tmpfiles.rules = [
     "L+ /lib64/ld-linux-x86-64.so.2 - - - - ${pkgs.glibc}/lib64/ld-linux-x86-64.so.2"
-    "L+    /opt/rocm   -    -    -     -    ${pkgs.rocmPackages.clr}"
   ];
 
   networking = {
@@ -45,7 +44,7 @@
     # Pinned so a nixpkgs bump does not move the kernel under the running system.
     kernelPackages = pkgs.linuxPackages_6_18;
     # Imporved networking
-    kernelModules = [ "tcp_bbr" "amdgpu" ];
+    kernelModules = [ "tcp_bbr" ];
     kernel.sysctl."net.ipv4.tcp_congestion_control" = "bbr";
     kernel.sysctl."net.core.default_qdisc" = "fq";
 
@@ -58,8 +57,6 @@
     #kernelParams = [ "quiet" "loglevel=3" ];
     tmp.cleanOnBoot = true;
     loader.systemd-boot.enable = true;
-    initrd.availableKernelModules = [ "amdgpu" ];
-    initrd.kernelModules = [ "amdgpu" ];
     loader.timeout = 2;
     tmp.useTmpfs = true;
   };
@@ -118,15 +115,14 @@
 
   programs.gnupg.agent.enable = true;
 
-  #hardware.amdgpu.amdvlk.enable = true;
-  #hardware.amdgpu.amdvlk.support32Bit.enable = true;
+  services.xserver.videoDrivers = [ "nvidia" ];
 
   hardware = {
     enableRedistributableFirmware = true;
     enableAllFirmware = true;
-    amdgpu = {
-      initrd.enable = true;
-      overdrive.enable = true; # PP_OVERDRIVE bits for lact OC
+    nvidia = {
+      modesetting.enable = true;
+      open = true; # Ampere (GA102/GA106) is supported by the open kernel modules
     };
     graphics = {
       enable =  true;
