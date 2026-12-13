@@ -79,7 +79,6 @@
     pkgs.python3
     pkgs.pkgsCuda.gpu-burn
     (pkgs.llama-cpp.override { cudaSupport = true; })
-    pkgs.comfyui
   ];
 
   # A wedged GPU leaves nvidia threads in D state, which hangs a normal
