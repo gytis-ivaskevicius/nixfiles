@@ -56,7 +56,9 @@
     zfs.forceImportRoot = false;
     #kernelParams = [ "quiet" "loglevel=3" ];
     # Let the kernel re-window PCI bridges instead of trusting firmware; the
-    # chipset root port gets no memory window otherwise (third GPU, bus 24).
+    # chipset root port got no memory window otherwise (third GPU, bus 24).
+    # The real fix lives in BIOS (Above 4G on, ReBAR off); left in place
+    # because it costs nothing and both chipset GPUs sit under one window.
     kernelParams = [ "pci=realloc=on" ];
     tmp.cleanOnBoot = true;
     loader.systemd-boot.enable = true;

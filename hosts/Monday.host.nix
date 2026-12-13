@@ -2,6 +2,13 @@
 
 {
 
+  # MEG X570 UNIFY, four GPUs: 2x x16 (CPU) + 1x x4 (PCI_E4) + 1x x1 (PCI_E2).
+  # Both chipset slots share one 32-bit MMIO window, so BIOS must be set to
+  # Above 4G Decoding ON *and* Re-Size BAR Support OFF — with ReBAR on, the
+  # cards claim multi-GB BARs, POST stalls in PCI enumeration (code 94) and
+  # the 4th card never appears. Not expressible in Nix; re-check after any
+  # BIOS update or CMOS clear. See /models/nixos/docs/gpu-results.md.
+
   boot.initrd.availableKernelModules = [ "nvme" "xhci_pci" "ahci" "usbhid" "usb_storage" "sd_mod" ];
   boot.initrd.kernelModules = [ ];
   boot.kernelModules = [ "kvm-amd" ];
