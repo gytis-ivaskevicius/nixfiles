@@ -55,6 +55,9 @@
     #zfs.enableUnstable = true;
     zfs.forceImportRoot = false;
     #kernelParams = [ "quiet" "loglevel=3" ];
+    # Let the kernel re-window PCI bridges instead of trusting firmware; the
+    # chipset root port gets no memory window otherwise (third GPU, bus 24).
+    kernelParams = [ "pci=realloc=on" ];
     tmp.cleanOnBoot = true;
     loader.systemd-boot.enable = true;
     loader.timeout = 2;
