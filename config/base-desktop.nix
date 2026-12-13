@@ -60,6 +60,9 @@
     #zfs.enableUnstable = true;
     zfs.forceImportRoot = false;
     #kernelParams = [ "quiet" "loglevel=3" ];
+    # Identity-mapped IOMMU: without it the x1-slot GPU faults at driver init
+    # and comes up as "GPU failed probe-time init, open returning -EIO".
+    kernelParams = [ "iommu=pt" ];
     tmp.cleanOnBoot = true;
     loader.systemd-boot.enable = true;
     loader.timeout = 2;
