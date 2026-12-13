@@ -72,6 +72,27 @@
     printing.enable = true;
   };
 
+  # GPU overclocking and inference. gpu-burn only exists in a cudaSupport
+  # package set, which is not worth pulling into everything else.
+  environment.systemPackages = [
+    pkgs.clpeak
+    pkgs.python3
+    pkgs.pkgsCuda.gpu-burn
+    (pkgs.llama-cpp.override { cudaSupport = true; })
+    pkgs.comfyui
+  ];
+
+  # clpeak finds the driver's OpenCL runtime only through an ICD file.
+  environment.etc."OpenCL/vendors/nvidia.icd".text =
+    "${config.hardware.nvidia.package}/lib/libnvidia-opencl.so.1\n";
+
+  # Read by the gpu-oc script rather than baking the driver path in.
+  environment.sessionVariables.NVIDIA_LIB = "${config.hardware.nvidia.package}/lib";
+
+  # A wedged GPU leaves nvidia threads in D state, which hangs a normal
+  # poweroff; sysrq always works.
+  boot.kernel.sysctl."kernel.sysrq" = 1;
+
   zramSwap.enable = true;
 
   fonts = {
