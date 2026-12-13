@@ -7,6 +7,11 @@
   console.keyMap = "us";
   i18n.defaultLocale = "en_US.UTF-8";
   nix.settings.auto-optimise-store = false;
+  # cudaSupport builds (llama.cpp, sd.cpp, gpu-burn) are not on cache.nixos.org.
+  nix.settings.extra-substituters = [ "https://cache.nixos-cuda.org" ];
+  nix.settings.extra-trusted-public-keys = [
+    "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+  ];
   system.stateVersion = "27.05";
   time.timeZone = "Europe/Vilnius";
 
@@ -79,10 +84,13 @@
     pkgs.python3
     pkgs.pkgsCuda.gpu-burn
     (pkgs.llama-cpp.override { cudaSupport = true; })
+    (pkgs.stable-diffusion-cpp.override { cudaSupport = true; })
+    pkgs.imagemagick
   ];
 
   # A wedged GPU leaves nvidia threads in D state, which hangs a normal
-  # poweroff; sysrq always works.  boot.kernel.sysctl."kernel.sysrq" = 1;
+  # poweroff; sysrq always works.
+  boot.kernel.sysctl."kernel.sysrq" = 1;
 
   zramSwap.enable = true;
 
