@@ -25,6 +25,13 @@
       fsType = "zfs";
     };
 
+  fileSystems."/models" =
+    {
+      device = "/dev/disk/by-uuid/c563a6bc-f1e4-4ff5-a3d4-55ab3997341a";
+      fsType = "btrfs";
+      options = [ "compress=zstd" "noatime" "subvol=@models" ];
+    };
+
   fileSystems."/boot" =
     {
       device = "/dev/disk/by-uuid/D90A-71C8";
