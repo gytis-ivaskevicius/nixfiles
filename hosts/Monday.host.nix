@@ -20,7 +20,13 @@ in
   fileSystems."/" = subvol "@";
   fileSystems."/home" = subvol "@home";
   fileSystems."/nix" = subvol "@nix";
-  fileSystems."/models" = subvol "@models";
+
+  # Whole model blobs, written once and read whole: compression only costs CPU.
+  fileSystems."/models" = {
+    device = disk;
+    fsType = "btrfs";
+    options = [ "subvol=@models" "noatime" ];
+  };
 
   fileSystems."/boot" =
     {
